@@ -4,15 +4,6 @@ Wieloosobowa gra słowna oparta na architekturze klient-serwer, inspirowana klas
 
 ---
 
-## 📋 Spis treści
-1. [Opis ogólny i mechanika gry](#-opis-ogólny-i-mechanika-gry)
-2. [Przebieg rundy](#-przebieg-rundy)
-3. [System punktacji](#-system-punktacji)
-4. [Zarządzanie graczami i pokojami](#-zarządzanie-graczami-i-pokojami)
-5. [Zespół projektowy](#-zespół-projektowy)
-
----
-
 ## 🎮 Opis ogólny i mechanika gry
 
 * **Rejestracja w systemie:** Po nawiązaniu połączenia z serwerem gracz wybiera swój unikalny pseudonim (nick). W przypadku, gdy nazwa jest już zajęta, serwer odrzuca ją i prosi o podanie innej.
