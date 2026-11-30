@@ -15,6 +15,7 @@ set(SOURCES
     server/src/main.cpp
     server/src/utils.cpp
     server/src/network.cpp
+    server/src/game.cpp
 )
 
 add_executable(server ${SOURCES})
