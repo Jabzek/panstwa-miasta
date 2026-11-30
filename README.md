@@ -4,6 +4,13 @@ Wieloosobowa gra słowna oparta na architekturze klient-serwer, inspirowana klas
 
 ---
 
+## 👥 Zespół projektowy
+
+* **Jacek Szambelańczyk** (nr albumu: `164 124`)
+* **Karol Napierała** (nr albumu: `164 163`)
+
+---
+
 ## 🎮 Opis ogólny i mechanika gry
 
 * **Rejestracja w systemie:** Po nawiązaniu połączenia z serwerem gracz wybiera swój unikalny pseudonim (nick). W przypadku, gdy nazwa jest już zajęta, serwer odrzuca ją i prosi o podanie innej.
@@ -47,10 +54,3 @@ Po zakończeniu każdej rundy serwer sprawdza poprawność oraz unikalność zg�
 * **Przedwczesne zamknięcie pokoju:** 
   * Jeśli w trakcie trwania gry liczba aktywnych graczy spadnie poniżej 2, serwer ogłasza aktualny ranking, przerywa rozgrywkę i zamyka pokój.
   * Pusty pokój (0 graczy) jest automatycznie usuwany przez serwer bez możliwości ponownego dołączenia.
-
----
-
-## 👥 Zespół projektowy
-
-* **Jacek Szambelańczyk** (nr albumu: `164 124`)
-* **Karol Napierała** (nr albumu: `164 163`)
