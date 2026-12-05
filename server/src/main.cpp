@@ -3,6 +3,12 @@
 #include <csignal>
 #include "network.hpp"
 
+volatile std::sig_atomic_t game_running = 1;
+
+void handle_sigint(int){
+    game_running = 0;
+}
+
 
 int port_selection(int argc, char* argv[]){
     int port = 12345;
@@ -33,7 +39,9 @@ int main(int argc, char* argv[]){
     }
 
     std::signal(SIGPIPE, SIG_IGN); // SIG_IGN ignores SIGPIPE signal
-    // SIGINT handle
+    std::signal(SIGINT, handle_sigint);
+
+    // Data loading
 
     std::cout << "Server starts on port " << port << '\n';
 
@@ -42,9 +50,11 @@ int main(int argc, char* argv[]){
         return 1;
     }
 
-    // Data loading
+    int epfd = init_epoll(fd);
+    if (epfd == -1){
+        return 1;
+    }
 
-
-
+    int res = event_loop(epfd, fd, game_running);
 
 }

@@ -3,6 +3,7 @@
 #include <arpa/inet.h>
 #include <unistd.h>
 #include <sys/epoll.h>
+#include <csignal>
 #include "network.hpp"
 #include "utils.hpp"
 
@@ -34,7 +35,61 @@ int init_server_socket(const int port) {
         return -1;
     }
 
+    res = listen(fd, 128);
+    if (res == -1){
+        log_errno("listen()");
+        close(fd);
+        return -1;
+    }
+    
     return fd;
 }
 
 
+int init_epoll(const int fd){
+    int epfd = epoll_create1(0);
+    if (epfd == -1){
+        log_errno("epoll_create1()");
+        close(fd);
+        return -1;
+    }
+
+    epoll_event event;
+    event.events = EPOLLIN;
+    event.data.fd = fd;
+
+    int res = epoll_ctl(epfd, EPOLL_CTL_ADD, fd, &event);
+    if (res == -1){
+        log_errno("epoll_ctl()");
+        close(fd);
+        close(epfd);
+        return -1;
+    }
+
+    return epfd;
+}
+
+
+int event_loop(const int epfd, const int fd, volatile std::sig_atomic_t& game_running){
+    epoll_event event, events[64];
+    
+    while (game_running){
+        int num_events = epoll_wait(epfd, events, 64, 200);
+        
+        for (int i = 0; i < num_events; i++){
+            if (events[i].data.fd == fd && events[i].events & EPOLLIN){
+                int cfd = accept4(fd, 0, 0, SOCK_NONBLOCK);
+
+                
+            }
+
+
+        }
+
+
+
+
+
+    }
+    
+}
