@@ -6,6 +6,7 @@
 #include <csignal>
 #include "network.hpp"
 #include "utils.hpp"
+#include "game.hpp"
 
 
 int init_server_socket(const int port) {
@@ -54,7 +55,7 @@ int init_epoll(const int fd){
         return -1;
     }
 
-    epoll_event event;
+    epoll_event event{};
     event.events = EPOLLIN;
     event.data.fd = fd;
 
@@ -71,19 +72,36 @@ int init_epoll(const int fd){
 
 
 int event_loop(const int epfd, const int fd, volatile std::sig_atomic_t& game_running){
-    epoll_event event, events[64];
+    epoll_event events[64];
     
     while (game_running){
         int num_events = epoll_wait(epfd, events, 64, 200);
+        if (num_events == -1){
+            if (errno == EINTR) continue;
+            log_errno("epoll_wait - server");
+            break;
+        }
         
         for (int i = 0; i < num_events; i++){
-            if (events[i].data.fd == fd && events[i].events & EPOLLIN){
-                int cfd = accept4(fd, 0, 0, SOCK_NONBLOCK);
+            if (events[i].data.fd == fd && (events[i].events & EPOLLIN)){
+                int cfd = accept4(fd, nullptr, nullptr, SOCK_NONBLOCK);
+                if (cfd == -1) continue;
+                
+                epoll_event event{};
+                event.data.fd = cfd;
+                event.events = EPOLLIN | EPOLLRDHUP;
+                
+                int res = epoll_ctl(epfd, EPOLL_CTL_ADD, cfd, events);
+                if (res == -1){
+                    log_errno("epoll_wait - client");
+                    close(cfd);
+                    continue;
+                }
 
+                Player player;
+                player.fd = cfd;
                 
             }
-
-
         }
 
 
