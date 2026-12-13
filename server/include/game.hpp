@@ -45,6 +45,8 @@ struct Room {
 struct GameWorld {
     std::unordered_map<int, Player> players;
     std::unordered_map<int, Room> rooms;
-    int next_room_id = 1;
+    int next_room_id = 0;
     // ... dictionary; - database of passwords loaded at server startup
+
+    GameWorld();
 };

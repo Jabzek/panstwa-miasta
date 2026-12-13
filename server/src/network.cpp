@@ -61,7 +61,7 @@ int init_epoll(const int fd){
 
     int res = epoll_ctl(epfd, EPOLL_CTL_ADD, fd, &event);
     if (res == -1){
-        log_errno("epoll_ctl()");
+        log_errno("epoll_ctl() - server");
         close(fd);
         close(epfd);
         return -1;
@@ -71,36 +71,57 @@ int init_epoll(const int fd){
 }
 
 
-int event_loop(const int epfd, const int fd, volatile std::sig_atomic_t& game_running){
+void accept_client(const int fd, const int epfd, GameWorld& game_world){
+    int cfd = accept4(fd, nullptr, nullptr, SOCK_NONBLOCK);
+    if (cfd == -1) return;
+    
+    epoll_event event{};
+    event.data.fd = cfd;
+    event.events = EPOLLIN | EPOLLRDHUP;
+    
+    int res = epoll_ctl(epfd, EPOLL_CTL_ADD, cfd, &event);
+    if (res == -1){
+        log_errno("epoll_ctl() - client");
+        close(cfd);
+        return;
+    }
+
+    Player player;
+    player.fd = cfd;
+    game_world.players[cfd] = player;
+
+    return;
+}
+
+
+void disconnect_client(const int epfd, const int cfd, GameWorld& game_world){
+
+}
+
+
+int event_loop(const int epfd, const int fd, volatile std::sig_atomic_t& game_running, GameWorld& game_world){
     epoll_event events[64];
     
     while (game_running){
         int num_events = epoll_wait(epfd, events, 64, 200);
         if (num_events == -1){
             if (errno == EINTR) continue;
-            log_errno("epoll_wait - server");
+            log_errno("epoll_wait()");
             break;
         }
         
         for (int i = 0; i < num_events; i++){
             if (events[i].data.fd == fd && (events[i].events & EPOLLIN)){
-                int cfd = accept4(fd, nullptr, nullptr, SOCK_NONBLOCK);
-                if (cfd == -1) continue;
+                accept_client(fd, epfd, game_world);
+            }            
+            else if (events[i].events & (EPOLLERR | EPOLLHUP | EPOLLRDHUP)){
+                disconnect_client(epfd, events[i].data.fd, game_world);
+            }
+            else if (events[i].events & EPOLLIN){
                 
-                epoll_event event{};
-                event.data.fd = cfd;
-                event.events = EPOLLIN | EPOLLRDHUP;
-                
-                int res = epoll_ctl(epfd, EPOLL_CTL_ADD, cfd, events);
-                if (res == -1){
-                    log_errno("epoll_wait - client");
-                    close(cfd);
-                    continue;
-                }
+            }
+            else if (events[i].events & EPOLLOUT){
 
-                Player player;
-                player.fd = cfd;
-                
             }
         }
 

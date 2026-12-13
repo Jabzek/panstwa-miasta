@@ -2,6 +2,7 @@
 #include <iostream>
 #include <csignal>
 #include "network.hpp"
+#include "game.hpp"
 
 volatile std::sig_atomic_t game_running = 1;
 
@@ -43,6 +44,8 @@ int main(int argc, char* argv[]){
 
     // Data loading
 
+    GameWorld game_world;
+
     std::cout << "Server starts on port " << port << '\n';
 
     int fd = init_server_socket(port);
@@ -55,6 +58,6 @@ int main(int argc, char* argv[]){
         return 1;
     }
 
-    int res = event_loop(epfd, fd, game_running);
+    int res = event_loop(epfd, fd, game_running, game_world);
 
 }
