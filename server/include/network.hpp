@@ -13,3 +13,7 @@ int event_loop(const int epfd, const int fd, volatile std::sig_atomic_t& game_ru
 void accept_client(const int fd, const int epfd, GameWorld& game_world);
 
 void disconnect_client(const int epfd, const int cfd, GameWorld& game_world);
+
+bool read_data(const int epfd, const int cfd, GameWorld& game_world);
+
+void send_data(const int epfd, const int cfd, GameWorld& game_world);

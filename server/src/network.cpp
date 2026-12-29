@@ -4,6 +4,7 @@
 #include <unistd.h>
 #include <sys/epoll.h>
 #include <csignal>
+#include <algorithm>
 #include "network.hpp"
 #include "utils.hpp"
 #include "game.hpp"
@@ -89,18 +90,95 @@ void accept_client(const int fd, const int epfd, GameWorld& game_world){
     Player player;
     player.fd = cfd;
     game_world.players[cfd] = player;
-
-    return;
 }
 
 
 void disconnect_client(const int epfd, const int cfd, GameWorld& game_world){
+    int room_id = game_world.players[cfd].room_id;
+    if (room_id == LOBBY_ID){
+        std::vector<int>& players_fd = game_world.rooms[LOBBY_ID].players_fd;
+        auto it = std::find(players_fd.begin(), players_fd.end(), cfd);
+        if (it != players_fd.end()){
+            *it = players_fd.back();
+            players_fd.pop_back();
+        }
+    }
+    else if (room_id != NO_ROOM){
+        // Game function which removes player from game room
+    }
 
+    game_world.players.erase(cfd);
+    
+    int res = epoll_ctl(epfd, EPOLL_CTL_DEL, cfd, nullptr);
+    if (res == -1) log_errno("epoll_ctl() - client");
+    close(cfd);
+}   
+
+
+bool read_data(const int epfd, const int cfd, GameWorld& game_world){
+    std::string& recv_buffer = game_world.players[cfd].recv_buffer;
+    char buf[4096];
+    
+    while (true){
+        ssize_t bytes_read = recv(cfd, buf, 4096, 0);
+
+        if (bytes_read > 0){
+            recv_buffer.append(buf, bytes_read);
+        }
+        else if (bytes_read == 0){
+            disconnect_client(epfd, cfd, game_world);
+            return false;
+        }
+        else {
+            if (errno == EINTR) continue;
+            else if (errno == EWOULDBLOCK || errno == EAGAIN) break;
+            
+            log_errno("recv()");
+            disconnect_client(epfd, cfd, game_world);
+            return false;
+        }
+    }
+
+    return true;
+}
+
+
+void send_data(const int epfd, const int cfd, GameWorld& game_world){
+    std::string& send_buffer = game_world.players[cfd].send_buffer;
+
+    while (true){
+        ssize_t bytes_send = send(cfd, send_buffer.data(), send_buffer.size(), 0);
+
+        if (bytes_send > 0){
+            send_buffer.erase(0, bytes_send);
+        }
+        else if (bytes_send == 0){
+            epoll_event event{};
+            event.events = EPOLLIN | EPOLLRDHUP;
+            event.data.fd = cfd;
+
+            int res = epoll_ctl(epfd, EPOLL_CTL_MOD, cfd, &event);
+            if (res == -1){
+                log_errno("epoll_ctl - client");
+                disconnect_client(epfd, cfd, game_world);
+            }
+            return;
+        }
+        else {
+            if (errno == EINTR) continue;
+            else if (errno == EWOULDBLOCK || errno == EAGAIN) return;
+
+            log_errno("send()");
+            disconnect_client(epfd, cfd, game_world);
+            return;
+        }
+    }
 }
 
 
 int event_loop(const int epfd, const int fd, volatile std::sig_atomic_t& game_running, GameWorld& game_world){
     epoll_event events[64];
+    bool stop = false;
     
     while (game_running){
         int num_events = epoll_wait(epfd, events, 64, 200);
@@ -111,21 +189,31 @@ int event_loop(const int epfd, const int fd, volatile std::sig_atomic_t& game_ru
         }
         
         for (int i = 0; i < num_events; i++){
-            if (events[i].data.fd == fd && (events[i].events & EPOLLIN)){
-                accept_client(fd, epfd, game_world);
-            }            
-            else if (events[i].events & (EPOLLERR | EPOLLHUP | EPOLLRDHUP)){
+            if (events[i].data.fd == fd){
+                if (events[i].events & (EPOLLERR | EPOLLHUP)){
+                    stop = true;
+                    break;
+                }
+                else if (events[i].events & EPOLLIN){
+                    accept_client(fd, epfd, game_world);
+                }        
+                continue;
+            } 
+            if (events[i].events & (EPOLLERR | EPOLLHUP | EPOLLRDHUP)){
                 disconnect_client(epfd, events[i].data.fd, game_world);
+                continue;
             }
-            else if (events[i].events & EPOLLIN){
-                
+            if (events[i].events & EPOLLIN){
+                if (!read_data(epfd, events[i].data.fd, game_world)){
+                    continue;
+                }
             }
-            else if (events[i].events & EPOLLOUT){
-
+            if (events[i].events & EPOLLOUT){
+                send_data(epfd, events[i].data.fd, game_world);
             }
         }
 
-
+        if (stop) break;
 
 
 

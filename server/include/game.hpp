@@ -4,6 +4,20 @@
 #include <unordered_map>
 #include <vector>
 #include <chrono>
+#include <unordered_set>
+#include <array>
+
+inline constexpr int NO_ROOM = -1;
+inline constexpr int LOBBY_ID = 0;
+
+struct Dictionary {
+    std::array<std::unordered_set<std::string>, 6> categories;
+    std::vector<std::string> letters = {
+        "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l",
+        "ł", "m", "n", "o", "p", "r", "s", "t", "u", "w", "z"
+    };
+};
+
 
 struct Player {
     int fd = -1;
@@ -11,7 +25,7 @@ struct Player {
     std::string send_buffer;
     
     std::string nick;
-    int room_id = -1; // Value -1 represents lobby
+    int room_id = NO_ROOM; 
     int score = 0;
     bool has_submitted = false; // Player has already submitted the answers
     int idle_rounds = 0;
@@ -28,7 +42,7 @@ enum class RoomState {
 
 
 struct Room {
-    int id = -1;
+    int id = LOBBY_ID;
     std::string name;
     int total_rounds = 1;
     int current_round = 0;
@@ -45,8 +59,8 @@ struct Room {
 struct GameWorld {
     std::unordered_map<int, Player> players;
     std::unordered_map<int, Room> rooms;
-    int next_room_id = 0;
-    // ... dictionary; - database of passwords loaded at server startup
+    int next_room_id = 1;
+    Dictionary dict;
 
     GameWorld();
 };
