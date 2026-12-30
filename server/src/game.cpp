@@ -1,3 +1,7 @@
+#include <fstream>
+#include <string>
+#include <iostream>
+#include <algorithm>
 #include "game.hpp"
 
 GameWorld::GameWorld(){
@@ -7,3 +11,56 @@ GameWorld::GameWorld(){
     rooms[lobby.id] = lobby;
 }
 
+
+int loading_data(std::array<std::unordered_set<std::string>, 6>& categories){
+    std::string files[6] = {
+        "data/countries.txt",
+        "data/cities.txt",
+        "data/animals.txt",
+        "data/plants.txt",
+        "data/names.txt",
+        "data/professions.txt"
+    };
+
+    for (int i = 0; i < 6; i++){
+        std::ifstream file(files[i]);
+
+        if (!file.is_open()){
+            std::cerr << "[ERROR]: Failed to open " << files[i] << '\n';
+            return -1;
+        }
+
+        std::string line;
+        while (std::getline(file, line)){
+            categories[i].insert(line);
+        }
+    }
+
+    return 0;
+}
+
+
+void remove_player_from_room(GameWorld& game_world, int cfd, int room_id, bool move_to_lobby){
+    std::vector<int>& players_fd = game_world.rooms[room_id].players_fd;
+    auto it = std::find(players_fd.begin(), players_fd.end(), cfd);
+    if (it != players_fd.end()){
+        *it = players_fd.back();
+        players_fd.pop_back();
+    }
+
+    if (move_to_lobby){
+        game_world.rooms[LOBBY_ID].players_fd.push_back(cfd);
+        Player& player = game_world.players[cfd];
+
+        player.has_submitted = false;
+        player.idle_rounds = 0;
+        player.is_waiting = false;
+        player.room_id = LOBBY_ID;
+        player.score = 0;
+    }
+}
+
+
+void remove_room(GameWorld& GameWorld, int room_id){
+
+}

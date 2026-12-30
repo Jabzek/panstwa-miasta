@@ -4,7 +4,6 @@
 #include <unistd.h>
 #include <sys/epoll.h>
 #include <csignal>
-#include <algorithm>
 #include "network.hpp"
 #include "utils.hpp"
 #include "game.hpp"
@@ -96,17 +95,16 @@ void accept_client(const int fd, const int epfd, GameWorld& game_world){
 void disconnect_client(const int epfd, const int cfd, GameWorld& game_world){
     int room_id = game_world.players[cfd].room_id;
     if (room_id == LOBBY_ID){
-        std::vector<int>& players_fd = game_world.rooms[LOBBY_ID].players_fd;
-        auto it = std::find(players_fd.begin(), players_fd.end(), cfd);
-        if (it != players_fd.end()){
-            *it = players_fd.back();
-            players_fd.pop_back();
-        }
+        remove_player_from_room(game_world, cfd, LOBBY_ID, false);
     }
     else if (room_id != NO_ROOM){
-        // Game function which removes player from game room
-    }
+        remove_player_from_room(game_world, cfd, room_id, false);
+        int players = game_world.rooms[room_id].players_fd.size();
 
+        if (players < 2) {
+            remove_room(game_world, room_id);
+        }
+    }
     game_world.players.erase(cfd);
     
     int res = epoll_ctl(epfd, EPOLL_CTL_DEL, cfd, nullptr);

@@ -35,17 +35,16 @@ int port_selection(int argc, char* argv[]){
 
 int main(int argc, char* argv[]){
     int port = port_selection(argc, argv);
-    if (port == -1){
-        return 1;
-    }
+    if (port == -1) return 1;
 
     std::signal(SIGPIPE, SIG_IGN); // SIG_IGN ignores SIGPIPE signal
     std::signal(SIGINT, handle_sigint);
 
-    // Data loading
-
     GameWorld game_world;
 
+    int res = loading_data(game_world.dict.categories);
+    if (res == -1) return 1;
+    
     std::cout << "Server starts on port " << port << '\n';
 
     int fd = init_server_socket(port);
@@ -58,6 +57,6 @@ int main(int argc, char* argv[]){
         return 1;
     }
 
-    int res = event_loop(epfd, fd, game_running, game_world);
+    res = event_loop(epfd, fd, game_running, game_world);
 
 }

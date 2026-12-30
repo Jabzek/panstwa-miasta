@@ -10,6 +10,15 @@
 inline constexpr int NO_ROOM = -1;
 inline constexpr int LOBBY_ID = 0;
 
+/*
+    categories[0] - countries
+    categories[1] - cities
+    categories[2] - animals
+    categories[3] - plants
+    categories[4] - names
+    categories[5] - professions
+*/
+
 struct Dictionary {
     std::array<std::unordered_set<std::string>, 6> categories;
     std::vector<std::string> letters = {
@@ -64,3 +73,9 @@ struct GameWorld {
 
     GameWorld();
 };
+
+int loading_data(std::array<std::unordered_set<std::string>, 6>& categories);
+
+void remove_player_from_room(GameWorld& game_world, int cfd, int room_id, bool move_to_lobby);
+
+void remove_room(GameWorld& game_world, int room_id);
