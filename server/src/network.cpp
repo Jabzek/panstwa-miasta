@@ -101,7 +101,7 @@ void disconnect_client(const int epfd, const int cfd, GameWorld& game_world){
         remove_player_from_room(game_world, cfd, room_id, false);
         int players = game_world.rooms[room_id].players_fd.size();
 
-        if (players < 2) {
+        if (players == 0 || (players == 1 && game_world.rooms[room_id].state != RoomState::WAITING)){
             remove_room(game_world, room_id);
         }
     }

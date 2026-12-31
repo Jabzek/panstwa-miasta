@@ -44,6 +44,9 @@ void remove_player_from_room(GameWorld& game_world, int cfd, int room_id, bool m
     std::vector<int>& players_fd = game_world.rooms[room_id].players_fd;
     auto it = std::find(players_fd.begin(), players_fd.end(), cfd);
     if (it != players_fd.end()){
+        if (room_id != LOBBY_ID){
+            game_world.rooms[room_id].round_answers.erase(cfd);
+        }
         *it = players_fd.back();
         players_fd.pop_back();
     }
@@ -57,10 +60,22 @@ void remove_player_from_room(GameWorld& game_world, int cfd, int room_id, bool m
         player.is_waiting = false;
         player.room_id = LOBBY_ID;
         player.score = 0;
+
+        // Sending a notification to the player that they are being moved to the lobby
     }
 }
 
 
-void remove_room(GameWorld& GameWorld, int room_id){
+void remove_room(GameWorld& game_world, int room_id){
+    int players = game_world.rooms[room_id].players_fd.size();
+    if (players == 1){
+        int cfd = game_world.rooms[room_id].players_fd[0];
+        // Sending a notification to the player that the room is closing 
+        // and announcing the ranking
 
+        remove_player_from_room(game_world, cfd, room_id, true);
+    }
+    game_world.rooms.erase(room_id);
+    // Sending a notification to players in lobby that the room is closing
+    // except for the player removed from the room
 }
