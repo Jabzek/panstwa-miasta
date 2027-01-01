@@ -99,10 +99,21 @@ void disconnect_client(const int epfd, const int cfd, GameWorld& game_world){
     }
     else if (room_id != NO_ROOM){
         remove_player_from_room(game_world, cfd, room_id, false);
-        int players = game_world.rooms[room_id].players_fd.size();
+        Room& room = game_world.rooms[room_id];
 
-        if (players == 0 || (players == 1 && game_world.rooms[room_id].state != RoomState::WAITING)){
+        int active_players = 0;
+        for (int fd : room.players_fd){
+            if (!game_world.players[fd].is_waiting){
+                active_players++;
+            }
+        }
+
+        if (active_players == 0 || (active_players == 1 && room.state != RoomState::WAITING)){
             remove_room(game_world, room_id);
+        }
+        else {
+            // Sending a notification to players in room that one player left
+            // Sending a notification to lobby about number of players in room
         }
     }
     game_world.players.erase(cfd);
